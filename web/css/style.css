@@ -83,7 +83,8 @@ button { font: inherit; color: inherit; }
 .board-wrap { position: relative; align-self: center; width: min(100%, 440px); aspect-ratio: 1; padding: 5px; background: #000; border: 4px solid var(--white); border-radius: 4px; box-shadow: 0 0 0 4px #000; touch-action: none; flex-shrink: 0; }
 .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; }
 .sq { position: relative; display: flex; align-items: center; justify-content: center; }
-.sq.light { background: var(--light); } .sq.dark { background: var(--dark); }
+.sq.light { background: var(--sqL, var(--light)); } .sq.dark { background: var(--sqD, var(--dark)); }
+.sq.light .co { color: var(--sqD, var(--dark)); } .sq.dark .co { color: var(--sqL, var(--light)); }
 .sq img { width: 88%; height: 88%; image-rendering: pixelated; pointer-events: none; }
 .sq.last { box-shadow: inset 0 0 0 100px rgba(248, 208, 48, 0.35); }
 .sq.sel { box-shadow: inset 0 0 0 100px rgba(88, 216, 160, 0.55); }
@@ -190,3 +191,17 @@ body.night .title h1 { text-shadow: 4px 4px 0 #6A2400, -2px -2px 0 #000, 2px -2p
 @media (min-width: 1500px) and (min-aspect-ratio: 5/4) {
   .screen:not(.stage):not(.mapscreen):not(.title):not(:has(.stage)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Board colour schemes (Options → Board colours) */
+body.bd-green  { --sqL: #EEEED2; --sqD: #769656; }
+body.bd-ocean  { --sqL: #DEE3E6; --sqD: #6F8FAF; }
+body.bd-stone  { --sqL: #C8C8C8; --sqD: #787878; }
+body.bd-purple { --sqL: #E4D8F0; --sqD: #8064A2; }
+body.bd-island { --sqL: #F2E3B6; --sqD: #2E9E9A; }
+body.bd-gameboy { --sqL: #9BBC0F; --sqD: #306230; }
+body.night.bd-green  { --sqL: #B8B8A0; --sqD: #56703E; }
+body.night.bd-ocean  { --sqL: #A6AAAE; --sqD: #4E6A86; }
+body.night.bd-stone  { --sqL: #969696; --sqD: #545454; }
+body.night.bd-purple { --sqL: #A89CB4; --sqD: #5A4678; }
+body.night.bd-island { --sqL: #B6A886; --sqD: #1F726F; }
+body.night.bd-gameboy { --sqL: #748C0C; --sqD: #244A24; }

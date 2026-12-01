@@ -230,6 +230,19 @@ register('hall', (el) => {
     h('section', { class: 'window' }, menu([{ label: 'BACK', onClick: back }])));
 });
 
+// ---------- board colours ----------
+function applyBoard(v) {
+  [...document.body.classList].filter((c) => c.startsWith('bd-')).forEach((c) => document.body.classList.remove(c));
+  if (v && v !== 'wood') document.body.classList.add('bd-' + v);
+}
+// a little 4x2 strip of squares with pieces so you can see the colours
+function boardPreview() {
+  const row = h('div', { style: 'display:grid;grid-template-columns:repeat(8,1fr);border:3px solid #000;margin:4px 0 8px' });
+  const pcs = ['wR', 'bN', 'wB', 'bQ', 'wK', 'bB', 'wN', 'bR'];
+  pcs.forEach((p, i) => row.append(h('div', { class: `sq ${i % 2 ? 'dark' : 'light'}`, style: 'aspect-ratio:1' }, h('img', { src: `img/pieces/${p}.svg`, alt: '' }))));
+  return row;
+}
+
 // ---------- options ----------
 register('options', (el) => {
   const st = S.state(), set = st.settings;
@@ -246,6 +259,8 @@ register('options', (el) => {
   el.append(
     win('OPTIONS',
       h('div', { class: 'toggle' }, h('span', {}, 'Explanations'), seg([['auto', 'Auto'], ['beginner', 'Simple'], ['intermediate', 'Medium'], ['advanced', 'Expert']], set.explain, (v) => (set.explain = v))),
+      h('div', { class: 'toggle' }, h('span', {}, 'Board colours'), seg([['wood', 'Wood'], ['green', 'Green'], ['ocean', 'Ocean'], ['stone', 'Stone'], ['purple', 'Purple'], ['island', 'Island'], ['gameboy', 'Game Boy']], set.board || 'wood', (v) => { set.board = v; applyBoard(v); })),
+      boardPreview(),
       h('div', { class: 'toggle' }, h('span', {}, 'Night mode'), seg([[false, 'Off'], [true, 'On']], !!set.night, (v) => { set.night = v; document.body.classList.toggle('night', v); })),
       h('div', { class: 'toggle' }, h('span', {}, 'Music'), seg([[true, 'On'], [false, 'Off']], set.music, (v) => { set.music = v; music.setEnabled(v); })),
       h('div', { class: 'toggle' }, h('span', {}, 'Music volume'), seg([[0.25, 'Low'], [0.5, 'Mid'], [0.9, 'High']], set.musicVol, (v) => { set.musicVol = v; music.setVolume(v); })),
@@ -257,7 +272,7 @@ register('options', (el) => {
       h('div', { class: 'toggle' }, h('span', {}, 'My puzzles'), seg([[true, 'On'], [false, 'Off']], set.sources.mine, (v) => (set.sources.mine = v))),
       h('div', { class: 'toggle' }, h('span', {}, 'Extra pack (Lichess)'), seg([[true, 'On'], [false, 'Off']], set.sources.lichess, (v) => (set.sources.lichess = v))),
       (() => { const p = h('p', { class: 'para dim', style: 'font-size:19px' }, 'Master-game puzzles are the main set. The extra pack adds thousands more for drills and Rush.');
-        D.masters().then((m) => { p.textContent = `Master collection: ${m.length} puzzles — it grows with every update. Until it passes 400, the extra pack tops it up automatically.`; });
+        D.masters().then((m) => { p.textContent = `Master collection: ${m.length} puzzles from historical games. The extra pack adds thousands more for drills and Rush.`; });
         return p; })()),
     win('YOUR DATA', h('p', { class: 'para' }, 'Progress is saved on this phone. Make a backup before reinstalling.'),
       menu([
@@ -277,6 +292,7 @@ register('options', (el) => {
 // ---------- boot ----------
 mount(document.getElementById('app'));
 document.body.classList.toggle('night', !!S.state().settings.night);
+applyBoard(S.state().settings.board || 'wood');
 music.setVolume(S.state().settings.musicVol ?? 0.5);
 music.setEnabled(S.state().settings.music !== false);
 window.JG = { back };
