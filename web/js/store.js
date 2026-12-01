@@ -18,10 +18,22 @@ const fresh = () => ({
   history: [],         // [{d: 'YYYY-MM-DD', ok, fail}] last 60 days
   settings: { explain: 'auto', sound: true, coords: true, sessionMin: 10, blindMode: 'hidden', night: false, board: 'wood', music: true, musicVol: 0.5, sources: { masters: true, lichess: false, mine: true } },
   custom: [],          // puzzles you added yourself
+  log: [],             // puzzle history: {id, t, g (grade 0-2), m (mode)}
+  favs: {},            // saved puzzles: id -> time
   badges: {},
 });
 
 let S = load();
+// One-off: puzzles played before the history existed are added from their review cards
+if (!S.logMigrated) {
+  S.log = S.log || [];
+  const have = new Set(S.log.map((e) => e.id));
+  const old = Object.entries(S.cards).filter(([k]) => k.startsWith('pz:') && !have.has(k.slice(3)))
+    .map(([k, c]) => ({ id: k.slice(3), t: c.last || Date.now(), g: c.lapses ? 0 : 2, m: 'old' }));
+  S.log = old.sort((a, b) => a.t - b.t).concat(S.log);
+  S.logMigrated = true;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
+}
 
 function load() {
   try {
@@ -158,4 +170,19 @@ export function badge(id) {
   if (S.badges[id]) return false;
   S.badges[id] = Date.now(); save();
   return true;
+}
+
+// ---------- puzzle history ----------
+export function logPuzzle(id, grade, mode) {
+  S.log = S.log || [];
+  S.log.push({ id, t: Date.now(), g: grade, m: mode });
+  if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
+  save();
+}
+export function isFav(id) { return !!(S.favs && S.favs[id]); }
+export function toggleFav(id) {
+  S.favs = S.favs || {};
+  if (S.favs[id]) delete S.favs[id]; else S.favs[id] = Date.now();
+  save();
+  return !!S.favs[id];
 }

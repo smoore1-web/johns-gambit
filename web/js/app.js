@@ -226,6 +226,7 @@ register('hall', (el) => {
         h('span', { class: `dotc ${w.rate < 0.5 ? 'weak' : w.rate < 0.75 ? 'learn' : 'good'}` }), THEME_LABEL[w.t] || w.t, h('span', { class: 'meta' }, `${Math.round(w.rate * 100)}% of ${w.a}`))))
       : h('p', { class: 'para' }, 'Solve a few more puzzles and your weakest themes will show up here.')),
     win('LAST 14 DAYS', hist.length ? h('div', { class: 'bars' }, hist.map((d) => h('i', { style: `height:${Math.round(((d.ok + d.fail) / maxDay) * 100)}%`, title: d.d }))) : h('p', { class: 'para' }, 'No training yet.')),
+    h('section', { class: 'window' }, menu([{ label: 'PUZZLE HISTORY', sub: `${(st.log || []).length} played`, onClick: () => go('history') }])),
     win('BADGES', h('div', { class: 'col' }, Object.entries(BADGES).map(([k, v]) => h('div', { class: 'row' }, h('span', { class: st.badges[k] ? 'gold' : 'dim' }, (st.badges[k] ? '★ ' : '☆ ') + v))))),
     h('section', { class: 'window' }, menu([{ label: 'BACK', onClick: back }])));
 });

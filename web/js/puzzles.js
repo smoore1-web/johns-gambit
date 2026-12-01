@@ -124,6 +124,7 @@ export function playPuzzle(el, puzzle, opts = {}) {
       cmds.append(cmd(opts.mode === 'quest' ? 'SKIP' : 'QUIT', () => { if (opts.mode === 'quest') finish(false, true); else back(); }));
     } else {
       if (opts.onNext) cmds.append(cmd('NEXT', opts.onNext));
+      if (opts.mode !== 'rush') cmds.append(cmd(S.isFav(puzzle.id) ? '★ SAVED' : '☆ SAVE', () => { toast(S.toggleFav(puzzle.id) ? 'SAVED TO HISTORY ★' : 'REMOVED FROM SAVED'); drawCmds(); }));
       if (opts.mode !== 'rush' && opts.mode !== 'quest') cmds.append(cmd('RETRY', () => opts.onRetry ? opts.onRetry() : null));
       if (blind) cmds.append(cmd('SHOW BOARD', () => { blind = false; board.setBlind(false); drawCmds(); }));
       if (opts.mode !== 'quest') cmds.append(cmd('BACK', back));
@@ -190,6 +191,7 @@ export function playPuzzle(el, puzzle, opts = {}) {
     done = true; board.lock(true); board.clearArrows();
     const grade = skipped ? 0 : failed ? 0 : hintsUsed ? 1 : 2;
     const result = { clean: grade === 2, grade, puzzle, hintsUsed, failed, skipped };
+    if (!skipped) S.logPuzzle(puzzle.id, grade, opts.mode);
     if (opts.mode !== 'rush' && !skipped) {
       S.markSeen(puzzle.id);
       S.review('pz:' + puzzle.id, grade, puzzle.rating);
@@ -239,6 +241,7 @@ register('forest', (el) => {
       { label: 'NEW PUZZLE', sub: `rating ${st.rating}`, onClick: () => go('puzzle', { mode: 'rated' }) },
       { label: 'REVIEWS', sub: `${dueN} due`, onClick: () => dueN ? go('puzzle', { mode: 'review' }) : toast('NO REVIEWS DUE'), },
       { label: 'BLINDFOLD PUZZLE', sub: 'pieces hidden', onClick: () => go('puzzle', { mode: 'rated', blind: true }) },
+      { label: 'PUZZLE HISTORY', sub: `${(S.state().log || []).length}`, onClick: () => go('history') },
       { label: 'MY PUZZLES', sub: `${D.mine().length}`, onClick: () => go('mypuzzles') },
       { label: 'WEAKEST THEME', sub: (S.weakThemes(TACTIC_THEMES)[0] ? THEME_LABEL[S.weakThemes(TACTIC_THEMES)[0].t] : 'needs data'), onClick: () => { const w = S.weakThemes(TACTIC_THEMES)[0]; w ? go('puzzle', { mode: 'theme', theme: w.t }) : toast('PLAY MORE FIRST'); } },
       { label: 'BACK TO MAP', onClick: back },
@@ -348,6 +351,7 @@ register('rushplay', (el, { min }) => {
       const ok = await orig(uci);
       if (ok === false && !missed) {
         missed = true; strikes++; draw();
+        S.logPuzzle(pz.id, 0, 'rush');
         if (strikes >= 3) gameOver(); else setTimeout(next, 600);
       }
       return ok;
@@ -372,6 +376,52 @@ register('rushplay', (el, { min }) => {
   }
   draw(); next();
   return () => { ended = true; clearInterval(tick); if (player) player.stop(); };
+});
+
+// ---------- Puzzle history: look back at every puzzle you've done ----------
+register('history', async (el, params) => {
+  const filter = params.filter || 'all';
+  const log = (S.state().log || []).slice().reverse();
+  // newest attempt per puzzle, plus how many times you've tried it
+  const seen = new Map();
+  for (const e of log) {
+    if (!seen.has(e.id)) seen.set(e.id, { ...e, tries: 0, best: e.g });
+    const x = seen.get(e.id); x.tries++; x.best = Math.max(x.best, e.g);
+  }
+  let rows = [...seen.values()];
+  if (filter === 'missed') rows = rows.filter((r) => r.g < 2);
+  if (filter === 'solved') rows = rows.filter((r) => r.g === 2);
+  if (filter === 'saved') rows = rows.filter((r) => S.isFav(r.id));
+  const counts = { all: seen.size, missed: [...seen.values()].filter((r) => r.g < 2).length, saved: [...seen.values()].filter((r) => S.isFav(r.id)).length };
+  const seg = h('div', { class: 'seg' }, [['all', `All (${counts.all})`], ['missed', `Missed (${counts.missed})`], ['solved', 'Solved'], ['saved', `★ Saved (${counts.saved})`]].map(([k, l]) =>
+    h('button', { class: filter === k ? 'on' : '', onClick: () => go('history', { filter: k }, true) }, l)));
+  el.append(win('PUZZLE HISTORY', h('p', { class: 'para' }, 'Every puzzle you\'ve played, newest first. Tap one to play it again. Red = missed, gold = solved with help, green = solved clean.'), seg));
+  const list = h('div', { class: 'list' });
+  const shown = rows.slice(0, 300);
+  if (!shown.length) list.append(h('p', { class: 'para dim center' }, filter === 'saved' ? 'Nothing saved yet — tap ☆ SAVE after a puzzle.' : 'No puzzles here yet.'));
+  for (const r of shown) {
+    const pz = await D.puzzleById(r.id);
+    if (!pz) continue;
+    const t = mainTheme((pz.themes || '').split(' '));
+    const title = pz.story ? `${pz.story.white} vs ${pz.story.black}${pz.story.year ? ', ' + pz.story.year : ''}` : pz.name || (t ? THEME_LABEL[t] : 'Puzzle');
+    const d = new Date(r.t);
+    const when = `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const star = h('button', { class: 'btn alt', style: 'min-height:36px;min-width:40px;padding:0 6px;font-size:12px', 'aria-label': 'Save', onClick: (e) => { e.stopPropagation(); const on = S.toggleFav(r.id); star.textContent = on ? '★' : '☆'; } }, S.isFav(r.id) ? '★' : '☆');
+    list.append(h('button', { class: 'item', onClick: () => go('replay', { id: r.id }) },
+      h('span', { class: `dotc ${r.g === 2 ? 'good' : r.g === 1 ? 'learn' : 'weak'}` }),
+      h('span', { class: 'grow' }, title, h('br'), h('span', { class: 'soft', style: 'font-size:18px' }, `${t ? THEME_LABEL[t] + ' · ' : ''}★${pz.rating}${r.tries > 1 ? ` · tried ${r.tries}×` : ''}`)),
+      h('span', { class: 'meta' }, when), star));
+  }
+  el.append(list, h('section', { class: 'window' }, menu([{ label: 'BACK', onClick: back }])));
+});
+
+register('replay', async (el, { id }) => {
+  const pz = await D.puzzleById(id);
+  if (!pz) { back(); return; }
+  let pl = null;
+  const start = () => { if (pl) pl.stop(); el.innerHTML = ''; pl = playPuzzle(el, pz, { mode: 'review', title: 'REPLAY', onRetry: start }); };
+  start();
+  return () => pl && pl.stop();
 });
 
 export { mainTheme };
