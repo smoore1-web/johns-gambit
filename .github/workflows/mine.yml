@@ -3,9 +3,9 @@ name: Grow master-game puzzles
 # Mines more puzzles from historical master games every 6 hours, adds them to
 # web/data/masters.json, then starts a fresh APK build. The collection keeps
 # growing until every downloaded game has been mined.
+# The scheduled runs are switched off: every game in the downloaded collections has
+# been mined. Run it by hand from the Actions tab if more game collections are added.
 on:
-  schedule:
-    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:

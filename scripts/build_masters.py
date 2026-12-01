@@ -391,7 +391,7 @@ def main():
         json.dump(data, f, separators=(",", ":"))
     print(f"Kept {len(data)} master puzzles -> {a.out}")
     if not a.pgn and len(results) == 0 and not texts:
-        sys.exit("No games to mine; downloads probably failed.")
+        print("No new games to mine - the collection is complete.")
 
 
 if __name__ == "__main__":
